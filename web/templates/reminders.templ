@@ -1,0 +1,499 @@
+package templates
+
+import "time"
+
+type Reminder struct {
+	ID        string
+	Title     string
+	Content   string
+	DueDate   time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	Completed bool
+}
+
+// Dashboard with all reminders
+templ RemindersPage(reminders []*Reminder) {
+	@Layout("Reminders", RemindersPageContent(reminders))
+}
+
+templ UpcomingRemindersPage(reminders []*Reminder) {
+	@Layout("Upcoming Reminders", UpcomingRemindersPageContent(reminders))
+}
+
+templ RemindersPageContent(reminders []*Reminder) {
+	<div class="space-y-6">
+		<!-- Header with actions -->
+		<div class="flex items-center justify-between">
+			<div>
+				<h2 class="handwritten text-2xl font-semibold" style="color: var(--text-primary);">Your Reminders</h2>
+				<p class="text-sm" style="color: var(--text-muted);">{ formatReminderCount(len(reminders)) }</p>
+			</div>
+			<div class="flex gap-3">
+				<a href="/reminders/new" class="btn-mint">
+					<span class="mr-2">⏰</span>
+					Add Reminder
+				</a>
+			</div>
+		</div>
+
+		<!-- Filter Tabs -->
+		<div class="flex gap-2 border-b" style="border-color: var(--bamboo-200);">
+			<button class="tab-button active" data-filter="all">
+				All ({ len(reminders) })
+			</button>
+			<button class="tab-button" data-filter="pending">
+				Pending ({ countPendingReminders(reminders) })
+			</button>
+			<button class="tab-button" data-filter="completed">
+				Completed ({ countCompletedReminders(reminders) })
+			</button>
+			<button class="tab-button" data-filter="overdue">
+				Overdue ({ countOverdueReminders(reminders) })
+			</button>
+		</div>
+
+		<!-- Reminders List -->
+		if len(reminders) > 0 {
+			@RemindersList(reminders)
+		} else {
+			@EmptyRemindersState()
+		}
+	</div>
+}
+
+templ UpcomingRemindersPageContent(reminders []*Reminder) {
+	<div class="space-y-6">
+		<!-- Header with actions -->
+		<div class="flex items-center justify-between">
+			<div>
+				<h2 class="handwritten text-2xl font-semibold" style="color: var(--text-primary);">Upcoming Reminders</h2>
+				<p class="text-sm" style="color: var(--text-muted);">{ formatUpcomingCount(len(reminders)) }</p>
+			</div>
+			<div class="flex gap-3">
+				<a href="/reminders" class="btn-bamboo-outline">
+					← All Reminders
+				</a>
+				<a href="/reminders/new" class="btn-mint">
+					<span class="mr-2">⏰</span>
+					Add Reminder
+				</a>
+			</div>
+		</div>
+
+		<!-- Upcoming Reminders List -->
+		if len(reminders) > 0 {
+			<div class="space-y-4">
+				<div class="text-sm font-medium" style="color: var(--text-secondary);">
+					📅 Next 7 Days
+				</div>
+				@RemindersList(reminders)
+			</div>
+		} else {
+			<div class="text-center py-12">
+				<div class="mx-auto w-24 h-24 rounded-full flex items-center justify-center mb-6" 
+					style="background: linear-gradient(135deg, var(--mint-100), var(--bamboo-100));">
+					<span class="text-4xl">📅</span>
+				</div>
+				<h3 class="handwritten text-xl font-semibold mb-2" style="color: var(--text-primary);">No upcoming reminders</h3>
+				<p class="text-sm mb-6" style="color: var(--text-muted);">
+					You're all caught up! No reminders due in the next 7 days.
+				</p>
+				<div class="flex gap-3 justify-center">
+					<a href="/reminders" class="btn-bamboo-outline">
+						View All Reminders
+					</a>
+					<a href="/reminders/new" class="btn-mint">
+						<span class="mr-2">⏰</span>
+						Add Reminder
+					</a>
+				</div>
+			</div>
+		}
+	</div>
+}
+
+// Individual reminders list
+templ RemindersList(reminders []*Reminder) {
+	<div id="reminders-list" class="space-y-4">
+		for _, reminder := range reminders {
+			@ReminderCard(reminder)
+		}
+	</div>
+}
+
+// Individual reminder card
+templ ReminderCard(reminder *Reminder) {
+	<div class={ "journal-card group hover:shadow-lg transition-all duration-200",
+		templ.KV("opacity-75", reminder.Completed) } 
+		style={ getBorderColor(reminder) }
+		id={ "reminder-" + reminder.ID }>
+		
+		<div class="flex items-start gap-4">
+			<!-- Completion checkbox -->
+			<label class="flex items-center mt-1">
+				<input 
+					type="checkbox" 
+					class="bullet-checkbox" 
+					checked?={ reminder.Completed }
+					hx-post={ "/reminders/" + reminder.ID + "/toggle" }
+					hx-target={ "#reminder-" + reminder.ID }
+					hx-swap="outerHTML"
+				/>
+			</label>
+
+			<!-- Content -->
+			<div class="flex-1 min-w-0">
+				<div class="flex items-start justify-between mb-3">
+					<h3 class={ "handwritten text-lg font-semibold line-clamp-1",
+						templ.KV("line-through", reminder.Completed) } 
+						style="color: var(--text-primary);">
+						{ reminder.Title }
+					</h3>
+					<div class="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity ml-4">
+						<a 
+							href={ templ.URL("/reminders/" + reminder.ID + "/edit") }
+							class="p-1.5 rounded-md hover:bg-gray-100 text-gray-500 hover:text-gray-700"
+							title="Edit reminder"
+						>
+							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+							</svg>
+						</a>
+						<button 
+							class="p-1.5 rounded-md hover:bg-red-100 text-gray-500 hover:text-red-700"
+							hx-delete={ "/reminders/" + reminder.ID }
+							hx-confirm="Are you sure you want to delete this reminder?"
+							hx-target={ "#reminder-" + reminder.ID }
+							hx-swap="outerHTML"
+							title="Delete reminder"
+						>
+							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+							</svg>
+						</button>
+					</div>
+				</div>
+
+				if reminder.Content != "" {
+					<div class="mb-4">
+						<p class={ "text-sm line-clamp-2",
+							templ.KV("line-through", reminder.Completed) } 
+							style="color: var(--text-secondary);">
+							{ reminder.Content }
+						</p>
+					</div>
+				}
+
+				<!-- Due date and status -->
+				<div class="flex items-center justify-between text-xs">
+					<div class="flex items-center gap-4">
+						<span class={ getDueDateClass(reminder) }>
+							⏰ Due: { formatDateTime(reminder.DueDate) }
+						</span>
+						<span style="color: var(--text-muted);">
+							📅 Created: { formatDate(reminder.CreatedAt) }
+						</span>
+					</div>
+					@ReminderStatusBadge(reminder)
+				</div>
+			</div>
+		</div>
+	</div>
+}
+
+// Reminder status badge
+templ ReminderStatusBadge(reminder *Reminder) {
+	if reminder.Completed {
+		<span class="px-2 py-1 text-xs rounded-full font-medium" 
+			style="background: var(--mint-100); color: var(--mint-800);">
+			✅ Completed
+		</span>
+	} else if isOverdue(reminder) {
+		<span class="px-2 py-1 text-xs rounded-full font-medium" 
+			style="background: #fee2e2; color: #dc2626;">
+			🚨 Overdue
+		</span>
+	} else if isDueSoon(reminder) {
+		<span class="px-2 py-1 text-xs rounded-full font-medium" 
+			style="background: #fef3c7; color: #d97706;">
+			⚡ Due Soon
+		</span>
+	} else {
+		<span class="px-2 py-1 text-xs rounded-full font-medium" 
+			style="background: var(--bamboo-100); color: var(--bamboo-800);">
+			⏳ Pending
+		</span>
+	}
+}
+
+// Create reminder form
+templ CreateReminderPage() {
+	@Layout("Add Reminder", CreateReminderPageContent())
+}
+
+templ CreateReminderPageContent() {
+	<div class="max-w-4xl">
+		<div class="mb-6">
+			<h2 class="handwritten text-2xl font-semibold" style="color: var(--text-primary);">Add New Reminder</h2>
+			<p class="text-sm" style="color: var(--text-muted);">Never forget important tasks again</p>
+		</div>
+
+		@CreateReminderForm()
+	</div>
+}
+
+templ CreateReminderForm() {
+	<div class="journal-card">
+		<form 
+			hx-post="/reminders"
+			hx-on="htmx:afterRequest: if(event.detail.successful) { this.reset(); window.location.href='/reminders'; }"
+			class="space-y-6"
+		>
+			<div>
+				<label for="title" class="block text-sm font-medium mb-2" style="color: var(--text-primary);">
+					⏰ Title
+				</label>
+				<input 
+					type="text" 
+					id="title" 
+					name="title" 
+					class="form-input"
+					placeholder="What do you need to remember?"
+					required 
+					autofocus
+				/>
+			</div>
+
+			<div>
+				<label for="content" class="block text-sm font-medium mb-2" style="color: var(--text-primary);">
+					📝 Description (optional)
+				</label>
+				<textarea 
+					id="content" 
+					name="content" 
+					rows="4"
+					class="form-input resize-none"
+					placeholder="Add any additional details..."
+				></textarea>
+			</div>
+
+			<div>
+				<label for="due_date" class="block text-sm font-medium mb-2" style="color: var(--text-primary);">
+					📅 Due Date & Time
+				</label>
+				<input 
+					type="datetime-local" 
+					id="due_date" 
+					name="due_date" 
+					class="form-input"
+					required
+				/>
+			</div>
+
+			<div class="flex justify-between items-center">
+				<a href="/reminders" class="btn-bamboo-outline">
+					← Back to Reminders
+				</a>
+				<button type="submit" class="btn-mint">
+					<span class="mr-2">⏰</span>
+					Add Reminder
+				</button>
+			</div>
+		</form>
+	</div>
+}
+
+// Edit reminder form
+templ EditReminderForm(reminder *Reminder) {
+	<div class="journal-card">
+		<form 
+			hx-put={ "/reminders/" + reminder.ID }
+			hx-target={ "#reminder-" + reminder.ID }
+			hx-swap="outerHTML"
+			class="space-y-6"
+		>
+			<div>
+				<label for="title" class="block text-sm font-medium mb-2" style="color: var(--text-primary);">
+					⏰ Title
+				</label>
+				<input 
+					type="text" 
+					id="title" 
+					name="title" 
+					value={ reminder.Title }
+					class="form-input"
+					placeholder="What do you need to remember?"
+					required 
+					autofocus
+				/>
+			</div>
+
+			<div>
+				<label for="content" class="block text-sm font-medium mb-2" style="color: var(--text-primary);">
+					📝 Description
+				</label>
+				<textarea 
+					id="content" 
+					name="content" 
+					rows="4"
+					class="form-input resize-none"
+					placeholder="Add any additional details..."
+				>{ reminder.Content }</textarea>
+			</div>
+
+			<div>
+				<label for="due_date" class="block text-sm font-medium mb-2" style="color: var(--text-primary);">
+					📅 Due Date & Time
+				</label>
+				<input 
+					type="datetime-local" 
+					id="due_date" 
+					name="due_date" 
+					value={ formatDateTimeInput(reminder.DueDate) }
+					class="form-input"
+					required
+				/>
+			</div>
+
+			<div class="flex justify-between items-center">
+				<a href="/reminders" class="btn-bamboo-outline">
+					← Back to Reminders
+				</a>
+				<div class="flex gap-3">
+					<button 
+						type="button"
+						class="btn-gray"
+						_="on click go back"
+					>
+						Cancel
+					</button>
+					<button type="submit" class="btn-mint">
+						<span class="mr-2">💾</span>
+						Update Reminder
+					</button>
+				</div>
+			</div>
+		</form>
+	</div>
+}
+
+// Empty state when no reminders exist
+templ EmptyRemindersState() {
+	<div class="text-center py-12">
+		<div class="mx-auto w-24 h-24 rounded-full flex items-center justify-center mb-6" 
+			style="background: linear-gradient(135deg, var(--mint-100), var(--bamboo-100));">
+			<span class="text-4xl">⏰</span>
+		</div>
+		<h3 class="handwritten text-xl font-semibold mb-2" style="color: var(--text-primary);">No reminders yet</h3>
+		<p class="text-sm mb-6" style="color: var(--text-muted);">
+			Stay on top of your tasks by adding your first reminder
+		</p>
+		<a href="/reminders/new" class="btn-mint">
+			<span class="mr-2">⏰</span>
+			Add Your First Reminder
+		</a>
+	</div>
+}
+
+// Helper functions
+func formatDateTime(t time.Time) string {
+	return t.Format("Jan 2, 2006 at 3:04 PM")
+}
+
+func formatDateInput(t time.Time) string {
+	return t.Format("2006-01-02")
+}
+
+func formatTimeInput(t time.Time) string {
+	return t.Format("15:04")
+}
+
+func formatDateTimeInput(t time.Time) string {
+	return t.Format("2006-01-02T15:04")
+}
+
+func formatReminderCount(count int) string {
+	if count == 0 {
+		return "No reminders"
+	} else if count == 1 {
+		return "1 reminder"
+	} else {
+		return Sprintf("%d reminders", count)
+	}
+}
+
+func formatUpcomingCount(count int) string {
+	if count == 0 {
+		return "No upcoming reminders"
+	} else if count == 1 {
+		return "1 upcoming reminder"
+	} else {
+		return Sprintf("%d upcoming reminders", count)
+	}
+}
+
+func countPendingReminders(reminders []*Reminder) int {
+	count := 0
+	for _, r := range reminders {
+		if !r.Completed {
+			count++
+		}
+	}
+	return count
+}
+
+func countCompletedReminders(reminders []*Reminder) int {
+	count := 0
+	for _, r := range reminders {
+		if r.Completed {
+			count++
+		}
+	}
+	return count
+}
+
+func countOverdueReminders(reminders []*Reminder) int {
+	count := 0
+	now := time.Now()
+	for _, r := range reminders {
+		if !r.Completed && r.DueDate.Before(now) {
+			count++
+		}
+	}
+	return count
+}
+
+func isOverdue(reminder *Reminder) bool {
+	return !reminder.Completed && reminder.DueDate.Before(time.Now())
+}
+
+func isDueSoon(reminder *Reminder) bool {
+	if reminder.Completed {
+		return false
+	}
+	now := time.Now()
+	return reminder.DueDate.After(now) && reminder.DueDate.Before(now.Add(24*time.Hour))
+}
+
+func getBorderColor(reminder *Reminder) string {
+	if reminder.Completed {
+		return "border-left: 4px solid var(--mint-500);"
+	} else if isOverdue(reminder) {
+		return "border-left: 4px solid #dc2626;"
+	} else if isDueSoon(reminder) {
+		return "border-left: 4px solid #d97706;"
+	}
+	return "border-left: 4px solid var(--bamboo-500);"
+}
+
+func getDueDateClass(reminder *Reminder) string {
+	if reminder.Completed {
+		return "style='color: var(--text-muted);' line-through"
+	} else if isOverdue(reminder) {
+		return "style='color: #dc2626; font-weight: 600;'"
+	} else if isDueSoon(reminder) {
+		return "style='color: #d97706; font-weight: 600;'"
+	}
+	return "style='color: var(--text-muted);'"
+}

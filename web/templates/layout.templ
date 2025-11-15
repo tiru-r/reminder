@@ -1,0 +1,215 @@
+package templates
+
+templ Layout(title string, content templ.Component) {
+	<!DOCTYPE html>
+	<html lang="en">
+		@LayoutHead(title)
+		<body class="min-h-screen font-sans">
+			<!-- Journal-style layout -->
+			<div class="flex min-h-screen">
+				@Sidebar()
+				
+				<!-- Mobile menu button -->
+				<div class="lg:hidden fixed top-6 left-6 z-50">
+					<button
+						class="p-3 rounded-lg nav-bamboo shadow-lg"
+						style="background: var(--bamboo-800); color: var(--bamboo-100);"
+						_="on click remove .hidden from #sidebar-overlay then remove .hidden from #sidebar then remove .-translate-x-full from #sidebar"
+					>
+						<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+						</svg>
+					</button>
+				</div>
+				
+				<!-- Main content area -->
+				<main class="flex-1 lg:ml-72 min-h-screen journal-paper spiral-binding">
+					<!-- Header with title -->
+					<header class="border-b border-dashed" style="border-color: var(--bamboo-300); background: var(--paper-white);">
+						<div class="px-8 py-6">
+							<div class="flex items-center justify-between">
+								<div>
+									<h1 class="handwritten text-3xl font-semibold" style="color: var(--text-primary);">{ title }</h1>
+									<p class="text-sm mt-1" style="color: var(--text-muted);" id="current-date"></p>
+								</div>
+								<!-- Quick actions in header -->
+								<div class="flex items-center gap-4">
+									<a href="/notes/new" class="btn-mint">
+										<span class="mr-2">✏️</span>
+										New Note
+									</a>
+									<a href="/reminders/new" class="btn-bamboo">
+										<span class="mr-2">⏰</span>
+										Add Reminder
+									</a>
+								</div>
+							</div>
+						</div>
+					</header>
+					
+					<!-- Alerts area -->
+					<div class="px-8 pt-4">
+						@Alerts()
+					</div>
+					
+					<!-- Main content with journal styling -->
+					<div class="px-8 py-6">
+						@content
+					</div>
+				</main>
+			</div>
+		</body>
+	</html>
+}
+
+templ Sidebar() {
+	<!-- Mobile overlay -->
+	<div id="sidebar-overlay" class="fixed inset-0 z-40 lg:hidden hidden" style="background: rgba(44, 62, 45, 0.7);" _="on click add .hidden to me then add .hidden to #sidebar"></div>
+	
+	<!-- Modern Sidebar -->
+	<div id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 sidebar-modern shadow-2xl transition-all duration-300 flex flex-col lg:translate-x-0 -translate-x-full hidden lg:block">
+		<!-- Elegant Header -->
+		<div class="flex items-center h-16 px-4 border-b" style="border-color: var(--bamboo-300); background: var(--paper-white);">
+			<div class="flex items-center space-x-3 w-full">
+				<div class="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center shadow-sm" style="background: linear-gradient(135deg, var(--mint-500), var(--mint-600));">
+					<span class="text-white font-bold text-lg">📝</span>
+				</div>
+				<div class="overflow-hidden flex-1">
+					<h1 class="handwritten text-xl font-semibold" style="color: var(--text-primary);">Notes & Reminders</h1>
+					<p class="text-xs opacity-75" style="color: var(--text-muted);">Stay Organized</p>
+				</div>
+				<!-- Close button for mobile -->
+				<button
+					class="lg:hidden p-2 rounded-lg transition-colors hover:bg-gray-100"
+					style="color: var(--text-secondary);"
+					_="on click add .hidden to #sidebar-overlay then add .hidden to #sidebar then add .-translate-x-full to #sidebar"
+				>
+					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+					</svg>
+				</button>
+			</div>
+		</div>
+		
+		<!-- Navigation Items -->
+		<nav class="flex-1 overflow-y-auto px-2 py-2">
+			<!-- Dashboard -->
+			@SidebarNavItem("/", "🏠", "Dashboard", true)
+			
+			<!-- Notes Section -->
+			<div class="border-t my-3" style="border-color: var(--bamboo-200);"></div>
+			@SidebarNavItem("/notes", "📝", "All Notes", false)
+			@SidebarNavItem("/notes/new", "✏️", "Create Note", false)
+			
+			<!-- Reminders Section -->
+			<div class="border-t my-3" style="border-color: var(--bamboo-200);"></div>
+			@SidebarNavItem("/reminders", "⏰", "Reminders", false)
+			@SidebarNavItem("/reminders/new", "⏰", "Add Reminder", false)
+			@SidebarNavItem("/reminders/upcoming", "📅", "Upcoming", false)
+		</nav>
+	</div>
+}
+
+templ SidebarNavItem(href string, icon string, text string, isActive bool) {
+	<a
+		href={ templ.URL(href) }
+		class={ "sidebar-nav-item group flex items-center px-3 py-2 mx-1 rounded-lg transition-all duration-200 hover:bg-gray-100",
+			templ.KV("sidebar-nav-active", isActive) }
+	>
+		<div class="flex items-center justify-center w-6 h-6 mr-4 flex-shrink-0">
+			<span class="text-lg">{ icon }</span>
+		</div>
+		<span class="text-sm font-medium truncate" style="color: var(--text-primary);">{ text }</span>
+	</a>
+}
+
+templ Alerts() {
+	<div
+		id="alerts"
+		hx-get="/alerts"
+		hx-trigger="every 30s"
+		hx-target="#alerts"
+		hx-swap="innerHTML"
+	></div>
+}
+
+templ LayoutHead(title string) {
+	<head>
+		<meta charset="UTF-8"/>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+		<title>{ title } - Notes & Reminders</title>
+		
+		<!-- Handwritten Fonts -->
+		<link rel="preconnect" href="https://fonts.googleapis.com"/>
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+		<link href="https://fonts.googleapis.com/css2?family=Shadows+Into+Light&family=Permanent+Marker&family=Amatic+SC:wght@400;700&family=Caveat:wght@400;500;600;700&family=Kalam:wght@300;400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+		
+		<!-- HTMX & Hyperscript -->
+		<script src="https://unpkg.com/htmx.org@2.0.7"></script>
+		<script src="https://unpkg.com/hyperscript.org@0.9.14"></script>
+		
+		<!-- Custom Bamboo Mint Theme -->
+		<link href="/static/css/bamboo-mint.css" rel="stylesheet"/>
+		
+		<!-- Fallback Tailwind for additional utilities -->
+		<link href="/static/css/tailwind.css" rel="stylesheet"/>
+		
+		@AdditionalStyles()
+	</head>
+}
+
+templ AdditionalStyles() {
+	<style>
+		/* Dynamic date display */
+		#current-date::before {
+			content: attr(data-date);
+		}
+		
+		/* Custom scrollbar for main content */
+		main::-webkit-scrollbar {
+			width: 8px;
+		}
+		
+		main::-webkit-scrollbar-track {
+			background: var(--bamboo-100);
+		}
+		
+		main::-webkit-scrollbar-thumb {
+			background: var(--bamboo-400);
+			border-radius: 4px;
+		}
+		
+		main::-webkit-scrollbar-thumb:hover {
+			background: var(--bamboo-500);
+		}
+		
+		/* Responsive adjustments */
+		@media (max-width: 1024px) {
+			.spiral-binding {
+				padding-left: 24px;
+			}
+			
+			.spiral-binding::before {
+				left: 8px;
+				width: 12px;
+			}
+		}
+	</style>
+	
+	<script>
+		// Set current date
+		document.addEventListener('DOMContentLoaded', function() {
+			const dateElement = document.getElementById('current-date');
+			if (dateElement) {
+				const today = new Date();
+				const options = { 
+					weekday: 'long', 
+					year: 'numeric', 
+					month: 'long', 
+					day: 'numeric' 
+				};
+				dateElement.textContent = today.toLocaleDateString('en-US', options);
+			}
+		});
+	</script>
+}

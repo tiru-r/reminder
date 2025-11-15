@@ -1,0 +1,454 @@
+package templates
+
+import (
+	"time"
+	"notes-reminder-app/internal/shared/pagination"
+)
+
+type Note struct {
+	ID        string
+	Title     string
+	Content   string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+// Dashboard with all notes
+templ NotesPage(notes []*Note, pag pagination.Result) {
+	@Layout("Notes", NotesPageContent(notes, pag))
+}
+
+templ NotesPageContent(notes []*Note, pag pagination.Result) {
+	<div class="space-y-6">
+		<!-- Header with actions -->
+		<div class="flex items-center justify-between">
+			<div>
+				<h2 class="handwritten text-2xl font-semibold" style="color: var(--text-primary);">Your Notes</h2>
+				<p class="text-sm" style="color: var(--text-muted);">{ formatPaginationInfo(pag) }</p>
+			</div>
+			<div class="flex gap-3">
+				<a href="/notes/new" class="btn-mint">
+					<span class="mr-2">✏️</span>
+					Create Note
+				</a>
+			</div>
+		</div>
+
+		<!-- Notes Content with Pagination -->
+		<div id="notes-content">
+			if len(notes) > 0 {
+				@NotesList(notes)
+				@Pagination(pag)
+			} else {
+				@EmptyNotesState()
+			}
+		</div>
+	</div>
+}
+
+// Individual note list
+templ NotesList(notes []*Note) {
+	<div id="notes-list" class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+		for _, note := range notes {
+			@NoteCard(note)
+		}
+	</div>
+}
+
+// Individual note card
+templ NoteCard(note *Note) {
+	<div class="journal-card group hover:shadow-lg transition-all duration-200" 
+		style="border-left: 4px solid var(--mint-500);">
+		<div class="flex items-start justify-between mb-3">
+			<h3 class="handwritten text-lg font-semibold line-clamp-1" style="color: var(--text-primary);">
+				{ note.Title }
+			</h3>
+			<div class="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+				<a 
+					href={ templ.URL("/notes/" + note.ID + "/edit") }
+					class="p-1.5 rounded-md hover:bg-gray-100 text-gray-500 hover:text-gray-700"
+					title="Edit note"
+				>
+					<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+					</svg>
+				</a>
+				<button 
+					class="p-1.5 rounded-md hover:bg-red-100 text-gray-500 hover:text-red-700"
+					hx-delete={ "/notes/" + note.ID }
+					hx-confirm="Are you sure you want to delete this note?"
+					hx-target="closest .journal-card"
+					hx-swap="outerHTML"
+					title="Delete note"
+				>
+					<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+					</svg>
+				</button>
+			</div>
+		</div>
+
+		<div class="mb-4">
+			<p class="text-sm line-clamp-3" style="color: var(--text-secondary);">
+				{ truncateContent(note.Content, 150) }
+			</p>
+		</div>
+
+		<div class="flex items-center justify-between text-xs" style="color: var(--text-muted);">
+			<div class="flex items-center gap-4">
+				<span title="Created">
+					📅 { formatDate(note.CreatedAt) }
+				</span>
+				if !note.UpdatedAt.Equal(note.CreatedAt) {
+					<span title="Last updated">
+						✏️ { formatDate(note.UpdatedAt) }
+					</span>
+				}
+			</div>
+			<a 
+				href={ templ.URL("/notes/" + note.ID) }
+				class="text-mint-600 hover:text-mint-700 font-medium"
+			>
+				Read →
+			</a>
+		</div>
+	</div>
+}
+
+// Create note form
+templ CreateNotePage() {
+	@Layout("Create Note", CreateNotePageContent())
+}
+
+templ CreateNotePageContent() {
+	<div class="max-w-4xl">
+		<div class="mb-6">
+			<h2 class="handwritten text-2xl font-semibold" style="color: var(--text-primary);">Create New Note</h2>
+			<p class="text-sm" style="color: var(--text-muted);">Capture your thoughts and ideas</p>
+		</div>
+
+		@CreateNoteForm()
+	</div>
+}
+
+templ CreateNoteForm() {
+	<div class="journal-card">
+		<form 
+			hx-post="/notes"
+			hx-on="htmx:afterRequest: if(event.detail.successful) { this.reset(); window.location.href='/notes'; }"
+			class="space-y-6"
+		>
+			<div>
+				<label for="title" class="block text-sm font-medium mb-2" style="color: var(--text-primary);">
+					✏️ Title
+				</label>
+				<input 
+					type="text" 
+					id="title" 
+					name="title" 
+					class="form-input"
+					placeholder="Give your note a memorable title..."
+					required 
+					autofocus
+				/>
+			</div>
+
+			<div>
+				<label for="content" class="block text-sm font-medium mb-2" style="color: var(--text-primary);">
+					📝 Content
+				</label>
+				<textarea 
+					id="content" 
+					name="content" 
+					rows="12"
+					class="form-input resize-none"
+					placeholder="Start writing your thoughts here..."
+				></textarea>
+			</div>
+
+			<div class="flex justify-between items-center">
+				<a href="/notes" class="btn-bamboo-outline">
+					← Back to Notes
+				</a>
+				<button type="submit" class="btn-mint">
+					<span class="mr-2">💾</span>
+					Save Note
+				</button>
+			</div>
+		</form>
+	</div>
+}
+
+// Edit note form
+templ EditNoteForm(note *Note) {
+	<div class="journal-card">
+		<form 
+			hx-put={ "/notes/" + note.ID }
+			hx-target={ "#note-" + note.ID }
+			hx-swap="outerHTML"
+			class="space-y-6"
+		>
+			<div>
+				<label for="title" class="block text-sm font-medium mb-2" style="color: var(--text-primary);">
+					✏️ Title
+				</label>
+				<input 
+					type="text" 
+					id="title" 
+					name="title" 
+					value={ note.Title }
+					class="form-input"
+					placeholder="Give your note a memorable title..."
+					required 
+					autofocus
+				/>
+			</div>
+
+			<div>
+				<label for="content" class="block text-sm font-medium mb-2" style="color: var(--text-primary);">
+					📝 Content
+				</label>
+				<textarea 
+					id="content" 
+					name="content" 
+					rows="12"
+					class="form-input resize-none"
+					placeholder="Start writing your thoughts here..."
+				>{ note.Content }</textarea>
+			</div>
+
+			<div class="flex justify-between items-center">
+				<a href="/notes" class="btn-bamboo-outline">
+					← Back to Notes
+				</a>
+				<div class="flex gap-3">
+					<button 
+						type="button"
+						class="btn-gray"
+						_="on click go back"
+					>
+						Cancel
+					</button>
+					<button type="submit" class="btn-mint">
+						<span class="mr-2">💾</span>
+						Update Note
+					</button>
+				</div>
+			</div>
+		</form>
+	</div>
+}
+
+// Empty state when no notes exist
+templ EmptyNotesState() {
+	<div class="text-center py-12">
+		<div class="mx-auto w-24 h-24 rounded-full flex items-center justify-center mb-6" 
+			style="background: linear-gradient(135deg, var(--mint-100), var(--bamboo-100));">
+			<span class="text-4xl">📝</span>
+		</div>
+		<h3 class="handwritten text-xl font-semibold mb-2" style="color: var(--text-primary);">No notes yet</h3>
+		<p class="text-sm mb-6" style="color: var(--text-muted);">
+			Start your journey by creating your first note
+		</p>
+		<a href="/notes/new" class="btn-mint">
+			<span class="mr-2">✏️</span>
+			Create Your First Note
+		</a>
+	</div>
+}
+
+// Pagination component
+templ Pagination(pag pagination.Result) {
+	if pag.TotalPages > 1 {
+		<div class="flex items-center justify-between mt-8 pt-6 border-t" style="border-color: var(--bamboo-200);">
+			<div class="flex items-center gap-4">
+				<span class="text-sm" style="color: var(--text-muted);">
+					Showing { Sprintf("%d-%d", ((pag.Page-1)*pag.PageSize)+1, min(pag.Page*pag.PageSize, int(pag.Total))) } of { Sprintf("%d", pag.Total) } notes
+				</span>
+			</div>
+			
+			<div class="flex items-center gap-2">
+				<!-- Previous Button -->
+				if pag.HasPrevious {
+					<a 
+						href={ templ.URL("/notes?page=" + Sprintf("%d", *pag.PreviousPage)) }
+						hx-get={ "/notes?page=" + Sprintf("%d", *pag.PreviousPage) }
+						hx-target="#notes-content"
+						hx-swap="innerHTML"
+						class="pagination-btn"
+					>
+						<svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+						</svg>
+						Previous
+					</a>
+				} else {
+					<span class="pagination-btn pagination-btn-disabled">
+						<svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+						</svg>
+						Previous
+					</span>
+				}
+
+				<!-- Page Numbers -->
+				<div class="flex items-center gap-1">
+					for i := max(1, pag.Page-2); i <= min(pag.TotalPages, pag.Page+2); i++ {
+						if i == pag.Page {
+							<span class="pagination-btn pagination-btn-active">{ Sprintf("%d", i) }</span>
+						} else {
+							<a 
+								href={ templ.URL("/notes?page=" + Sprintf("%d", i)) }
+								hx-get={ "/notes?page=" + Sprintf("%d", i) }
+								hx-target="#notes-content"
+								hx-swap="innerHTML"
+								class="pagination-btn"
+							>
+								{ Sprintf("%d", i) }
+							</a>
+						}
+					}
+				</div>
+
+				<!-- Next Button -->
+				if pag.HasNext {
+					<a 
+						href={ templ.URL("/notes?page=" + Sprintf("%d", *pag.NextPage)) }
+						hx-get={ "/notes?page=" + Sprintf("%d", *pag.NextPage) }
+						hx-target="#notes-content"
+						hx-swap="innerHTML"
+						class="pagination-btn"
+					>
+						Next
+						<svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+						</svg>
+					</a>
+				} else {
+					<span class="pagination-btn pagination-btn-disabled">
+						Next
+						<svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+						</svg>
+					</span>
+				}
+			</div>
+		</div>
+	}
+}
+
+// Single note view page
+templ ViewNotePage(note *Note) {
+	@Layout("View Note", ViewNotePageContent(note))
+}
+
+templ ViewNotePageContent(note *Note) {
+	<div class="max-w-4xl">
+		<!-- Header with actions -->
+		<div class="flex items-center justify-between mb-6">
+			<div>
+				<h1 class="handwritten text-3xl font-semibold mb-2" style="color: var(--text-primary);">
+					{ note.Title }
+				</h1>
+				<div class="flex items-center gap-4 text-sm" style="color: var(--text-muted);">
+					<span title="Created">
+						📅 Created { formatDate(note.CreatedAt) }
+					</span>
+					if !note.UpdatedAt.Equal(note.CreatedAt) {
+						<span title="Last updated">
+							✏️ Updated { formatDate(note.UpdatedAt) }
+						</span>
+					}
+				</div>
+			</div>
+			<div class="flex items-center gap-3">
+				<a href="/notes" class="btn-bamboo-outline">
+					← Back to Notes
+				</a>
+				<a 
+					href={ templ.URL("/notes/" + note.ID + "/edit") }
+					class="btn-mint-outline"
+				>
+					<span class="mr-2">✏️</span>
+					Edit
+				</a>
+				<button 
+					class="btn-red-outline"
+					hx-delete={ "/notes/" + note.ID }
+					hx-confirm="Are you sure you want to delete this note?"
+					hx-on="htmx:afterRequest: if(event.detail.successful) { window.location.href='/notes'; }"
+					title="Delete note"
+				>
+					<span class="mr-2">🗑️</span>
+					Delete
+				</button>
+			</div>
+		</div>
+
+		<!-- Note content -->
+		<div class="journal-card">
+			<div class="prose prose-lg max-w-none" style="color: var(--text-primary);">
+				if note.Content != "" {
+					<div class="whitespace-pre-wrap">{ note.Content }</div>
+				} else {
+					<div class="text-center py-8" style="color: var(--text-muted);">
+						<span class="text-4xl mb-4 block">📝</span>
+						<p>This note has no content yet.</p>
+						<a 
+							href={ templ.URL("/notes/" + note.ID + "/edit") }
+							class="btn-mint mt-4 inline-flex"
+						>
+							Add Content
+						</a>
+					</div>
+				}
+			</div>
+		</div>
+	</div>
+}
+
+// Helper functions
+func formatDate(t time.Time) string {
+	return t.Format("Jan 2, 2006")
+}
+
+func formatNoteCount(count int) string {
+	if count == 0 {
+		return "No notes"
+	} else if count == 1 {
+		return "1 note"
+	} else {
+		return Sprintf("%d notes", count)
+	}
+}
+
+func formatPaginationInfo(pag pagination.Result) string {
+	if pag.Total == 0 {
+		return "No notes"
+	} else if pag.Total == 1 {
+		return "1 note"
+	} else {
+		return Sprintf("%d notes total", pag.Total)
+	}
+}
+
+func truncateContent(content string, maxLength int) string {
+	if len(content) <= maxLength {
+		return content
+	}
+	return content[:maxLength] + "..."
+}
+
+func min(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+func max(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}

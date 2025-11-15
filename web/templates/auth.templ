@@ -1,0 +1,247 @@
+package templates
+
+import "time"
+
+type AuthUser struct {
+	Username  string
+	Email     string
+	CreatedAt time.Time
+}
+
+// Login Page
+templ LoginPage() {
+	@Layout("Login", LoginPageContent())
+}
+
+templ LoginPageContent() {
+	<div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+		<div class="max-w-md w-full space-y-8">
+			<div>
+				<div class="mx-auto h-12 w-12 text-center">
+					<span class="text-4xl">📝</span>
+				</div>
+				<h2 class="mt-6 text-center text-3xl handwritten font-bold" style="color: var(--text-primary);">
+					Sign in to your account
+				</h2>
+				<p class="mt-2 text-center text-sm" style="color: var(--text-muted);">
+					Or{" "}
+					<a href="/register" class="font-medium" style="color: var(--mint-600);">
+						create a new account
+					</a>
+				</p>
+			</div>
+			<div class="journal-card">
+				<form class="space-y-6" action="/login" method="POST">
+					<div>
+						<label for="username" class="block text-sm font-medium" style="color: var(--text-primary);">
+							👤 Username
+						</label>
+						<input
+							id="username"
+							name="username"
+							type="text"
+							required
+							class="form-input mt-1"
+							placeholder="Enter your username"
+							autofocus
+						/>
+					</div>
+
+					<div>
+						<label for="password" class="block text-sm font-medium" style="color: var(--text-primary);">
+							🔒 Password
+						</label>
+						<input
+							id="password"
+							name="password"
+							type="password"
+							required
+							class="form-input mt-1"
+							placeholder="Enter your password"
+						/>
+					</div>
+
+					<div>
+						<button
+							type="submit"
+							class="btn-mint w-full justify-center"
+						>
+							<span class="mr-2">🔑</span>
+							Sign In
+						</button>
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
+}
+
+// Register Page
+templ RegisterPage() {
+	@Layout("Register", RegisterPageContent())
+}
+
+templ RegisterPageContent() {
+	<div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+		<div class="max-w-md w-full space-y-8">
+			<div>
+				<div class="mx-auto h-12 w-12 text-center">
+					<span class="text-4xl">📝</span>
+				</div>
+				<h2 class="mt-6 text-center text-3xl handwritten font-bold" style="color: var(--text-primary);">
+					Create your account
+				</h2>
+				<p class="mt-2 text-center text-sm" style="color: var(--text-muted);">
+					Already have an account?{" "}
+					<a href="/login" class="font-medium" style="color: var(--mint-600);">
+						Sign in here
+					</a>
+				</p>
+			</div>
+			<div class="journal-card">
+				<form class="space-y-6" action="/register" method="POST">
+					<div>
+						<label for="username" class="block text-sm font-medium" style="color: var(--text-primary);">
+							👤 Username
+						</label>
+						<input
+							id="username"
+							name="username"
+							type="text"
+							required
+							class="form-input mt-1"
+							placeholder="Choose a username"
+							autofocus
+						/>
+					</div>
+
+					<div>
+						<label for="email" class="block text-sm font-medium" style="color: var(--text-primary);">
+							📧 Email
+						</label>
+						<input
+							id="email"
+							name="email"
+							type="email"
+							required
+							class="form-input mt-1"
+							placeholder="Enter your email"
+						/>
+					</div>
+
+					<div>
+						<label for="password" class="block text-sm font-medium" style="color: var(--text-primary);">
+							🔒 Password
+						</label>
+						<input
+							id="password"
+							name="password"
+							type="password"
+							required
+							class="form-input mt-1"
+							placeholder="Create a password (min 6 characters)"
+							minlength="6"
+						/>
+					</div>
+
+					<div>
+						<button
+							type="submit"
+							class="btn-mint w-full justify-center"
+						>
+							<span class="mr-2">✨</span>
+							Create Account
+						</button>
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
+}
+
+// Profile Page
+templ ProfilePage(user *AuthUser) {
+	@Layout("Profile", ProfilePageContent(user))
+}
+
+templ ProfilePageContent(user *AuthUser) {
+	<div class="space-y-6">
+		<div class="flex items-center justify-between">
+			<div>
+				<h2 class="handwritten text-2xl font-semibold" style="color: var(--text-primary);">Your Profile</h2>
+				<p class="text-sm" style="color: var(--text-muted);">Manage your account information</p>
+			</div>
+			<div class="flex gap-3">
+				<a href="/" class="btn-bamboo-outline">
+					← Back to Dashboard
+				</a>
+				<a href="/logout" class="btn-red-outline">
+					<span class="mr-2">🚪</span>
+					Logout
+				</a>
+			</div>
+		</div>
+
+		<div class="grid md:grid-cols-2 gap-6">
+			<!-- Profile Info -->
+			<div class="journal-card">
+				<h3 class="handwritten text-lg font-semibold mb-4" style="color: var(--text-primary);">
+					Account Information
+				</h3>
+				<div class="space-y-4">
+					<div>
+						<label class="block text-sm font-medium" style="color: var(--text-primary);">
+							👤 Username
+						</label>
+						<p class="mt-1 text-sm" style="color: var(--text-secondary);">
+							{ user.Username }
+						</p>
+					</div>
+					<div>
+						<label class="block text-sm font-medium" style="color: var(--text-primary);">
+							📧 Email
+						</label>
+						<p class="mt-1 text-sm" style="color: var(--text-secondary);">
+							{ user.Email }
+						</p>
+					</div>
+					<div>
+						<label class="block text-sm font-medium" style="color: var(--text-primary);">
+							📅 Member Since
+						</label>
+						<p class="mt-1 text-sm" style="color: var(--text-secondary);">
+							{ user.CreatedAt.Format("January 2, 2006") }
+						</p>
+					</div>
+				</div>
+			</div>
+
+			<!-- Quick Stats -->
+			<div class="journal-card">
+				<h3 class="handwritten text-lg font-semibold mb-4" style="color: var(--text-primary);">
+					Quick Actions
+				</h3>
+				<div class="space-y-3">
+					<a href="/notes" class="block p-3 rounded-lg border hover:shadow-md transition-all duration-200" style="border-color: var(--bamboo-200); background: var(--paper-white);">
+						<div class="flex items-center gap-3">
+							<span class="text-xl">📝</span>
+							<div>
+								<h4 class="font-medium" style="color: var(--text-primary);">My Notes</h4>
+								<p class="text-sm" style="color: var(--text-muted);">View and manage your notes</p>
+							</div>
+						</div>
+					</a>
+					<a href="/reminders" class="block p-3 rounded-lg border hover:shadow-md transition-all duration-200" style="border-color: var(--bamboo-200); background: var(--paper-white);">
+						<div class="flex items-center gap-3">
+							<span class="text-xl">⏰</span>
+							<div>
+								<h4 class="font-medium" style="color: var(--text-primary);">My Reminders</h4>
+								<p class="text-sm" style="color: var(--text-muted);">Check your reminders</p>
+							</div>
+						</div>
+					</a>
+				</div>
+			</div>
+		</div>
+	</div>
+}
